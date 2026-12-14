@@ -1,15 +1,6 @@
-
-import { useMemo, useState } from "react";
-import {
-  Plus,
-  Search,
-  Users,
-  SlidersHorizontal,
-} from "lucide-react";
-import type {
-  Student,
-  StudentFormData,
-} from "../types/Student";
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Search, Users, SlidersHorizontal, Filter, UserRoundCheck } from "lucide-react";
+import type { Student, StudentFormData } from "../types/Student";
 import StudentForm from "../components/StudentForm";
 import StudentTable from "../components/StudentTable";
 
@@ -18,38 +9,29 @@ interface StudentsProps {
   onAdd: (data: StudentFormData) => void;
   onUpdate: (id: string, data: StudentFormData) => void;
   onDelete: (id: string) => void;
+  initialSearch: string;
 }
 
-const Students = ({
-  students,
-  onAdd,
-  onUpdate,
-  onDelete,
-}: StudentsProps) => {
-  const [searchTerm, setSearchTerm] = useState("");
+const Students = ({ students, onAdd, onUpdate, onDelete, initialSearch }: StudentsProps) => {
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingStudent, setEditingStudent] =
-    useState<Student | null>(null);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+
+  useEffect(() => setSearchTerm(initialSearch), [initialSearch]);
 
   const courses = [
     "All",
-    ...Array.from(new Set(students.map((s) => s.course))),
+    ...Array.from(new Set(students.map((student) => student.course))).sort(),
   ];
 
   const filteredStudents = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase();
     return students.filter((student) => {
-      const search = searchTerm.toLowerCase();
-
-      const matchesSearch =
-        student.fullName.toLowerCase().includes(search) ||
-        student.studentId.toLowerCase().includes(search) ||
-        student.email.toLowerCase().includes(search);
-
-      const matchesCourse =
-        selectedCourse === "All" ||
-        student.course === selectedCourse;
-
+      const matchesSearch = [
+        student.fullName, student.studentId, student.email, student.phone, student.course,
+      ].some((value) => value.toLowerCase().includes(search));
+      const matchesCourse = selectedCourse === "All" || student.course === selectedCourse;
       return matchesSearch && matchesCourse;
     });
   }, [students, searchTerm, selectedCourse]);
@@ -70,93 +52,77 @@ const Students = ({
   };
 
   const handleFormSubmit = (data: StudentFormData) => {
-    if (editingStudent) {
-      onUpdate(editingStudent.id, data);
-    } else {
-      onAdd(data);
-    }
-
+    if (editingStudent) onUpdate(editingStudent.id, data);
+    else onAdd(data);
     closeForm();
   };
 
   const handleDelete = (student: Student) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${student.fullName}?`
-    );
-
-    if (confirmed) {
+    if (window.confirm(`Delete ${student.fullName} (${student.studentId})? This action cannot be undone.`)) {
       onDelete(student.id);
     }
   };
 
   return (
     <div className="page-content">
-      <div className="page-heading">
+      <section className="page-heading">
         <div>
-          <h2>Student Management</h2>
-          <p>Manage and organize all registered students.</p>
+          <div className="eyebrow"><Users size={14} /> PEOPLE & RECORDS</div>
+          <h2>Student directory</h2>
+          <p>Keep student information organized and up to date.</p>
         </div>
-
         <button className="btn-primary" onClick={openAddForm}>
-          <Plus size={18} />
-          Add Student
+          <Plus size={18} /> Add new student
         </button>
-      </div>
+      </section>
 
-      <div className="management-summary">
-        <div className="summary-icon">
-          <Users size={22} />
-        </div>
+      <section className="directory-overview">
+        <div className="directory-overview-icon"><UserRoundCheck size={22} /></div>
         <div>
-          <span>Total Registered Students</span>
-          <h3>{students.length}</h3>
+          <span>Total registered students</span>
+          <strong>{students.length.toLocaleString()}</strong>
         </div>
-      </div>
+        <div className="directory-overview-note">Student records stored on this device</div>
+      </section>
 
-      <div className="content-card">
-        <div className="table-toolbar">
-          <div>
-            <h3>Student Directory</h3>
-            <p>View and manage student information.</p>
+      <section className="content-card directory-card">
+        <div className="directory-toolbar">
+          <div className="toolbar-title">
+            <h3>All students</h3>
+            <p>Search, filter, update or remove student records.</p>
           </div>
-
           <div className="toolbar-controls">
-            <div className="search-box">
-              <Search size={18} />
+            <label className="search-box">
+              <Search size={17} />
               <input
-                type="text"
+                type="search"
                 placeholder="Search students..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                aria-label="Search students"
               />
-            </div>
-
-            <div className="filter-box">
-              <SlidersHorizontal size={17} />
-              <select
-                value={selectedCourse}
-                onChange={(e) => setSelectedCourse(e.target.value)}
-              >
-                {courses.map((course) => (
-                  <option key={course} value={course}>
-                    {course === "All" ? "All Courses" : course}
-                  </option>
-                ))}
+              {searchTerm && <button className="clear-search" onClick={() => setSearchTerm("")} aria-label="Clear search">×</button>}
+            </label>
+            <label className="filter-box">
+              <Filter size={16} />
+              <select value={selectedCourse} onChange={(event) => setSelectedCourse(event.target.value)} aria-label="Filter by course">
+                {courses.map((course) => <option key={course} value={course}>{course === "All" ? "All courses" : course}</option>)}
               </select>
-            </div>
+            </label>
           </div>
         </div>
 
-        <StudentTable
-          students={filteredStudents}
-          onEdit={openEditForm}
-          onDelete={handleDelete}
-        />
+        <StudentTable students={filteredStudents} onEdit={openEditForm} onDelete={handleDelete} />
 
         <div className="table-footer">
-          Showing {filteredStudents.length} of {students.length} students
+          <span>Showing <strong>{filteredStudents.length}</strong> of <strong>{students.length}</strong> students</span>
+          {(searchTerm || selectedCourse !== "All") && (
+            <button className="reset-filters" onClick={() => { setSearchTerm(""); setSelectedCourse("All"); }}>
+              <SlidersHorizontal size={14} /> Clear filters
+            </button>
+          )}
         </div>
-      </div>
+      </section>
 
       {isFormOpen && (
         <StudentForm

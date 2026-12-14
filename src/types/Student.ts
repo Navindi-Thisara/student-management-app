@@ -11,7 +11,4 @@ export interface Student {
   createdAt: string;
 }
 
-export type StudentFormData = Omit<
-  Student,
-  "id" | "createdAt"
->;
+export type StudentFormData = Omit<Student, "id" | "createdAt">;

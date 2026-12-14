@@ -1,32 +1,20 @@
-import {
-  LayoutDashboard,
-  GraduationCap,
-  Users,
-  X,
-} from "lucide-react";
+import { LayoutDashboard, GraduationCap, Users, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 interface SidebarProps {
   activePage: string;
   setActivePage: (page: string) => void;
   isOpen: boolean;
+  isCollapsed: boolean;
   onClose: () => void;
+  onToggleCollapse: () => void;
 }
 
 const Sidebar = ({
-  activePage,
-  setActivePage,
-  isOpen,
-  onClose,
+  activePage, setActivePage, isOpen, isCollapsed, onClose, onToggleCollapse,
 }: SidebarProps) => {
   const menuItems = [
-    {
-      name: "Dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      name: "Students",
-      icon: Users,
-    },
+    { name: "Dashboard", icon: LayoutDashboard },
+    { name: "Students", icon: Users },
   ];
 
   const handleNavigation = (page: string) => {
@@ -36,62 +24,46 @@ const Sidebar = ({
 
   return (
     <>
-      {isOpen && (
-        <div className="sidebar-overlay" onClick={onClose} />
-      )}
-
-      <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
+      {isOpen && <button className="sidebar-overlay" onClick={onClose} aria-label="Close navigation overlay" />}
+      <aside className={`sidebar ${isOpen ? "sidebar-open" : ""} ${isCollapsed ? "sidebar-collapsed" : ""}`}>
         <div className="sidebar-brand">
-          <div className="brand-icon">
-            <GraduationCap size={27} />
-          </div>
-
-          <div>
+          <div className="brand-icon"><GraduationCap size={25} /></div>
+          <div className="brand-copy">
             <h2>EduManage</h2>
-            <span>Student Portal</span>
+            <span>Academic Portal</span>
           </div>
-
-          <button
-            className="mobile-close"
-            onClick={onClose}
-            aria-label="Close navigation"
-          >
-            <X size={20} />
-          </button>
+          <button className="mobile-close icon-button" onClick={onClose} aria-label="Close navigation"><X size={19} /></button>
         </div>
 
         <div className="sidebar-section">
-          <p className="sidebar-label">MAIN MENU</p>
-
+          <p className="sidebar-label">WORKSPACE</p>
           <nav className="sidebar-nav">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.name}
-                  className={`nav-item ${
-                    activePage === item.name ? "active" : ""
-                  }`}
-                  onClick={() => handleNavigation(item.name)}
-                >
-                  <Icon size={19} />
-                  <span>{item.name}</span>
-                </button>
-              );
-            })}
+            {menuItems.map(({ name, icon: Icon }) => (
+              <button
+                key={name}
+                className={`nav-item ${activePage === name ? "active" : ""}`}
+                onClick={() => handleNavigation(name)}
+                title={isCollapsed ? name : undefined}
+              >
+                <Icon size={19} />
+                <span>{name}</span>
+              </button>
+            ))}
           </nav>
         </div>
 
-        <div className="sidebar-footer">
-          <div className="sidebar-footer-icon">
-            <GraduationCap size={20} />
+        <div className="sidebar-bottom">
+          <div className="sidebar-footer">
+            <div className="sidebar-footer-icon"><GraduationCap size={19} /></div>
+            <div className="sidebar-footer-copy">
+              <strong>EduManage</strong>
+              <p>Student Management</p>
+            </div>
           </div>
-
-          <div>
-            <strong>EduManage</strong>
-            <p>Student Management System</p>
-          </div>
+          <button className="collapse-sidebar-button" onClick={onToggleCollapse} title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            <span>{isCollapsed ? "Expand menu" : "Collapse menu"}</span>
+          </button>
         </div>
       </aside>
     </>
